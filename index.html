@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>누구를 더 좋아하시나요?</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f2ec;
+        --bg-success: #f7f1ee;
+        --surface: rgba(255, 255, 255, 0.84);
+        --surface-strong: rgba(255, 255, 255, 0.96);
+        --text: #24211f;
+        --muted: rgba(36, 33, 31, 0.62);
+        --line: rgba(36, 33, 31, 0.11);
+        --pink: #ff7fb2;
+        --pink-deep: #f24f96;
+        --rose: #ff5f86;
+        --lilac: #a6a0d7;
+        --mint: #7fcbb9;
+        --lemon: #f0cf62;
+        --shadow: 0 26px 80px rgba(40, 35, 31, 0.14);
+        --button-shadow: 0 16px 38px rgba(242, 79, 150, 0.3);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        min-width: 320px;
+        min-height: 100%;
+      }
+
+      body {
+        margin: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        font-family:
+          "Pretendard",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Apple SD Gothic Neo",
+          "Malgun Gothic",
+          system-ui,
+          sans-serif;
+        color: var(--text);
+        background: var(--bg);
+        transition: background 760ms ease;
+      }
+
+      body.is-success {
+        background: var(--bg-success);
+      }
+
+      button {
+        border: 0;
+        font: inherit;
+      }
+
+      .app {
+        position: relative;
+        min-height: 100svh;
+        overflow-x: hidden;
+        overflow-y: visible;
+        isolation: isolate;
+      }
+
+      /* 배경은 핑크를 덜어내고, 오프화이트 바탕에 사무실 낙서 같은 질감만 남깁니다. */
+      .ambient {
+        position: fixed;
+        inset: 0;
+        z-index: -3;
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 12% 17%, rgba(166, 160, 215, 0.18) 0 130px, transparent 132px),
+          radial-gradient(circle at 87% 22%, rgba(127, 203, 185, 0.18) 0 156px, transparent 158px),
+          radial-gradient(circle at 75% 84%, rgba(240, 207, 98, 0.12) 0 172px, transparent 174px),
+          linear-gradient(135deg, #faf8f4 0%, #f2eee7 52%, #f8f6f1 100%);
+        transition: background 760ms ease;
+      }
+
+      .ambient::before,
+      .ambient::after {
+        position: absolute;
+        inset: 0;
+        content: "";
+        pointer-events: none;
+      }
+
+      .ambient::before {
+        opacity: 0.5;
+        background-image:
+          radial-gradient(circle, rgba(36, 33, 31, 0.12) 1px, transparent 1.5px),
+          linear-gradient(rgba(36, 33, 31, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(36, 33, 31, 0.035) 1px, transparent 1px);
+        background-size:
+          18px 18px,
+          48px 48px,
+          48px 48px;
+        mask-image: radial-gradient(circle at center, black, transparent 78%);
+      }
+
+      .ambient::after {
+        opacity: 0.38;
+        background:
+          linear-gradient(115deg, transparent 0 46%, rgba(255, 255, 255, 0.7) 48%, transparent 50%),
+          linear-gradient(295deg, transparent 0 62%, rgba(36, 33, 31, 0.05) 64%, transparent 66%);
+      }
+
+      body.is-success .ambient {
+        background:
+          radial-gradient(circle at 15% 18%, rgba(255, 127, 178, 0.2) 0 132px, transparent 134px),
+          radial-gradient(circle at 88% 22%, rgba(127, 203, 185, 0.2) 0 150px, transparent 152px),
+          radial-gradient(circle at 74% 84%, rgba(166, 160, 215, 0.16) 0 176px, transparent 178px),
+          linear-gradient(135deg, #faf8f4 0%, #f3ede8 52%, #fbf8f4 100%);
+      }
+
+      .scene {
+        display: grid;
+        min-height: 100svh;
+        place-items: center;
+        padding: clamp(20px, 5vw, 56px);
+      }
+
+      .card {
+        position: relative;
+        width: min(100%, 640px);
+        padding: clamp(30px, 5.2vw, 48px);
+        overflow: hidden;
+        text-align: center;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 28px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(24px) saturate(1.2);
+        -webkit-backdrop-filter: blur(24px) saturate(1.2);
+        animation: card-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      .card::before {
+        position: absolute;
+        inset: 0;
+        content: "";
+        pointer-events: none;
+        background:
+          linear-gradient(145deg, rgba(255, 255, 255, 0.9), transparent 40%),
+          radial-gradient(circle at 16% 0%, rgba(36, 33, 31, 0.035), transparent 34%);
+      }
+
+      .card > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      /* 카드 크기를 안정적으로 유지해 화면 전환 때 레이아웃이 출렁이지 않게 합니다. */
+      .content {
+        min-height: 372px;
+        display: grid;
+        align-content: center;
+      }
+
+      .content.is-fading {
+        animation: fade-change 300ms ease both;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 58px;
+        height: 58px;
+        margin: 0 auto 18px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.76);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          0 10px 22px rgba(36, 33, 31, 0.06);
+        font-size: 1.5rem;
+      }
+
+      h1,
+      h2,
+      p {
+        margin: 0;
+        letter-spacing: 0;
+      }
+
+      h1,
+      h2 {
+        color: var(--text);
+        font-weight: 880;
+        line-height: 1.12;
+        text-wrap: balance;
+      }
+
+      .title {
+        white-space: nowrap;
+        font-size: clamp(1.72rem, 4vw, 2.72rem);
+      }
+
+      .result-title {
+        font-size: clamp(2.05rem, 6vw, 3.12rem);
+      }
+
+      .subtitle {
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: clamp(1rem, 2.6vw, 1.12rem);
+        font-weight: 650;
+        line-height: 1.55;
+      }
+
+      .choices {
+        display: grid;
+        gap: 15px;
+        margin-top: 34px;
+      }
+
+      .choice-button,
+      .soft-button,
+      .replay-button {
+        position: relative;
+        min-height: 64px;
+        padding: 0 22px;
+        border-radius: 18px;
+        cursor: pointer;
+        font-weight: 850;
+        font-size: 1.08rem;
+        letter-spacing: 0;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+          transform 180ms ease,
+          box-shadow 180ms ease,
+          filter 180ms ease,
+          background 180ms ease;
+      }
+
+      .choice-button:focus-visible,
+      .soft-button:focus-visible,
+      .replay-button:focus-visible {
+        outline: 4px solid rgba(255, 127, 178, 0.34);
+        outline-offset: 5px;
+      }
+
+      .bad-button {
+        color: #44413f;
+        background:
+          repeating-linear-gradient(-6deg, rgba(0, 0, 0, 0.035) 0 4px, transparent 4px 9px),
+          linear-gradient(180deg, #eeeeeb 0%, #d9d7d1 100%);
+        border: 1px solid rgba(36, 33, 31, 0.2);
+        border-radius: 12px 20px 11px 18px;
+        box-shadow: 0 5px 11px rgba(36, 27, 37, 0.08);
+        transform: rotate(-1.6deg);
+        filter: saturate(0.68);
+      }
+
+      .bad-button:hover {
+        animation: awkward-wiggle 440ms ease-in-out both;
+        filter: saturate(0.64) contrast(0.96);
+      }
+
+      .bad-button:active {
+        transform: rotate(-1.6deg) translateY(2px) scale(0.99);
+      }
+
+      .pretty-button,
+      .replay-button {
+        color: #fff;
+        background:
+          radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.38), transparent 30%),
+          linear-gradient(135deg, #ff8fc0 0%, #ff5f9f 48%, #f24f96 100%);
+        box-shadow:
+          var(--button-shadow),
+          0 0 0 1px rgba(255, 255, 255, 0.38) inset,
+          0 0 28px rgba(255, 127, 178, 0.26);
+        animation: gentle-shine 2.8s ease-in-out infinite;
+      }
+
+      .pretty-button::after,
+      .replay-button::after {
+        position: absolute;
+        inset: 1px;
+        content: "";
+        pointer-events: none;
+        border-radius: inherit;
+        background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.42) 44%, transparent 58%);
+        opacity: 0;
+        transform: translateX(-36%);
+        animation: sheen 3.3s ease-in-out infinite;
+      }
+
+      .pretty-button:hover {
+        transform: translateY(-2px) scale(1.025);
+        box-shadow:
+          0 18px 40px rgba(242, 79, 150, 0.34),
+          0 0 0 1px rgba(255, 255, 255, 0.42) inset,
+          0 0 34px rgba(255, 127, 178, 0.34);
+      }
+
+      .pretty-button:active,
+      .replay-button:active {
+        transform: scale(0.965);
+      }
+
+      .soft-button {
+        width: 100%;
+        color: var(--pink-deep);
+        background: var(--surface-strong);
+        border: 1px solid var(--line);
+        box-shadow: 0 12px 28px rgba(40, 35, 31, 0.08);
+      }
+
+      .soft-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 16px 36px rgba(40, 35, 31, 0.11);
+      }
+
+      .button-stack {
+        display: grid;
+        gap: 12px;
+        margin-top: 30px;
+      }
+
+      .result-copy {
+        display: grid;
+        gap: 12px;
+        margin-top: 24px;
+        color: rgba(36, 33, 31, 0.72);
+        font-size: clamp(1.06rem, 2.6vw, 1.22rem);
+        font-weight: 700;
+        line-height: 1.55;
+      }
+
+      .twist-line {
+        color: var(--text);
+        font-size: clamp(1.14rem, 3vw, 1.34rem);
+        font-weight: 900;
+      }
+
+      .success-card {
+        animation: success-pop 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .success-card .eyebrow {
+        background:
+          radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.72), transparent 33%),
+          linear-gradient(135deg, #fff8fb, #ffd6e7);
+      }
+
+      .heart-layer,
+      .confetti-layer,
+      .sparkle-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      /* 파티클은 JS에서 만들고 애니메이션 종료 후 제거해 반복 클릭에도 가볍게 유지합니다. */
+      .heart {
+        position: absolute;
+        bottom: -48px;
+        left: var(--x);
+        color: var(--color);
+        font-size: var(--size);
+        opacity: 0;
+        transform: translate3d(0, 0, 0) rotate(var(--rotate));
+        animation: float-heart var(--duration) cubic-bezier(0.21, 0.72, 0.3, 1) forwards;
+        text-shadow: 0 8px 18px rgba(242, 79, 150, 0.2);
+      }
+
+      .confetti {
+        position: absolute;
+        top: -18px;
+        left: var(--x);
+        width: var(--w);
+        height: var(--h);
+        border-radius: 4px;
+        background: var(--color);
+        transform: rotate(var(--rotate));
+        animation: fall-confetti var(--duration) ease-in forwards;
+      }
+
+      .sparkle {
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        width: var(--size);
+        height: var(--size);
+        opacity: 0;
+        transform: scale(0) rotate(45deg);
+        animation: sparkle-pop var(--duration) ease-out forwards;
+      }
+
+      .sparkle::before,
+      .sparkle::after {
+        position: absolute;
+        inset: 0;
+        content: "";
+        margin: auto;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: 0 0 18px rgba(255, 127, 178, 0.58);
+      }
+
+      .sparkle::before {
+        width: 18%;
+        height: 100%;
+      }
+
+      .sparkle::after {
+        width: 100%;
+        height: 18%;
+      }
+
+      @keyframes card-enter {
+        from {
+          opacity: 0;
+          transform: translateY(12px) scale(0.985);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @keyframes success-pop {
+        0% {
+          opacity: 0;
+          transform: scale(0.92);
+        }
+        65% {
+          opacity: 1;
+          transform: scale(1.018);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      @keyframes fade-change {
+        0% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        45% {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes awkward-wiggle {
+        0%,
+        100% {
+          transform: rotate(-1.6deg) translateX(0);
+        }
+        25% {
+          transform: rotate(-2.8deg) translateX(-5px);
+        }
+        55% {
+          transform: rotate(0.4deg) translateX(5px);
+        }
+        78% {
+          transform: rotate(-2deg) translateX(-2px);
+        }
+      }
+
+      @keyframes gentle-shine {
+        0%,
+        100% {
+          filter: brightness(1);
+        }
+        50% {
+          filter: brightness(1.055);
+        }
+      }
+
+      @keyframes sheen {
+        0%,
+        52% {
+          opacity: 0;
+          transform: translateX(-42%);
+        }
+        66% {
+          opacity: 0.75;
+        }
+        82%,
+        100% {
+          opacity: 0;
+          transform: translateX(42%);
+        }
+      }
+
+      @keyframes float-heart {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 0, 0) scale(0.84) rotate(var(--rotate));
+        }
+        12% {
+          opacity: 1;
+        }
+        82% {
+          opacity: 0.92;
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(var(--drift), -112vh, 0) scale(1.16) rotate(calc(var(--rotate) + 42deg));
+        }
+      }
+
+      @keyframes fall-confetti {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 0, 0) rotate(var(--rotate));
+        }
+        10% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(var(--drift), 106vh, 0) rotate(calc(var(--rotate) + 420deg));
+        }
+      }
+
+      @keyframes sparkle-pop {
+        0% {
+          opacity: 0;
+          transform: scale(0) rotate(45deg);
+        }
+        28% {
+          opacity: 1;
+          transform: scale(1) rotate(45deg);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(0.28) rotate(45deg);
+        }
+      }
+
+      @media (max-width: 560px) {
+        .scene {
+          padding: 18px;
+        }
+
+        .card {
+          border-radius: 24px;
+          padding: 28px 20px;
+        }
+
+        .content {
+          min-height: 382px;
+        }
+
+        .title {
+          font-size: clamp(1.34rem, 7.2vw, 1.72rem);
+        }
+
+        .choice-button,
+        .soft-button,
+        .replay-button {
+          min-height: 60px;
+          font-size: 1rem;
+        }
+
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 1ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 1ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app" aria-live="polite">
+      <div class="ambient" aria-hidden="true"></div>
+      <div class="heart-layer" aria-hidden="true"></div>
+      <div class="confetti-layer" aria-hidden="true"></div>
+      <div class="sparkle-layer" aria-hidden="true"></div>
+
+      <section class="scene">
+        <article class="card" id="card">
+          <div class="content" id="content"></div>
+        </article>
+      </section>
+    </main>
+
+    <script>
+      const card = document.querySelector("#card");
+      const content = document.querySelector("#content");
+      const heartLayer = document.querySelector(".heart-layer");
+      const confettiLayer = document.querySelector(".confetti-layer");
+      const sparkleLayer = document.querySelector(".sparkle-layer");
+
+      const heartColors = ["#ff6fa8", "#ff8fc0", "#ff4f8f", "#f7a1d5", "#ff7d88"];
+      const confettiColors = ["#ff7fb2", "#a6a0d7", "#7fcbb9", "#f0cf62", "#ff9b9b"];
+      const heartMarks = ["♥", "💖", "💕", "💘", "❤️"];
+
+      // 화면별 문구를 한 곳에 모아 GitHub Pages에서도 별도 빌드 없이 동작하게 합니다.
+      const screens = {
+        intro: `
+          <div class="eyebrow" aria-hidden="true">💖</div>
+          <h1 class="title">누구를 더 좋아하시나요?</h1>
+          <p class="subtitle">신중하게 선택해주세요.</p>
+          <div class="choices">
+            <button class="choice-button bad-button" type="button" data-action="wrong">💩 한형준</button>
+            <button class="choice-button pretty-button" type="button" data-action="success">💎 김채린 ✨</button>
+          </div>
+        `,
+        wrong: `
+          <div class="eyebrow" aria-hidden="true">❌</div>
+          <h2 class="result-title">거짓입니다.</h2>
+          <p class="subtitle">다시 한 번 생각해보세요. 😊</p>
+          <div class="button-stack">
+            <button class="soft-button" type="button" data-action="intro">다시 선택하기</button>
+          </div>
+        `,
+        success: `
+          <div class="eyebrow" aria-hidden="true">🎉</div>
+          <h2 class="result-title">최고의 선택</h2>
+          <div class="result-copy">
+            <p>이지은 책임님 감사합니다.</p>
+            <p class="twist-line">근데 전 이지은 책임님 별로에요.</p>
+          </div>
+          <div class="button-stack">
+            <button class="replay-button" type="button" data-action="hearts">💖 한 번 더 눌러보기 💖</button>
+            <button class="soft-button" type="button" data-action="intro">처음부터 다시 실행</button>
+          </div>
+        `
+      };
+
+      // 카드 내용만 부드럽게 교체해서 전체 화면이 튀지 않게 합니다.
+      function render(screenName) {
+        content.classList.remove("is-fading");
+        void content.offsetWidth;
+        content.classList.add("is-fading");
+
+        window.setTimeout(() => {
+          content.innerHTML = screens[screenName];
+          card.classList.toggle("success-card", screenName === "success");
+          document.body.classList.toggle("is-success", screenName === "success");
+        }, 135);
+      }
+
+      function random(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      function createHearts(count = 24) {
+        for (let index = 0; index < count; index += 1) {
+          const heart = document.createElement("span");
+          const isEmoji = Math.random() > 0.45;
+
+          heart.className = "heart";
+          heart.textContent = heartMarks[Math.floor(Math.random() * heartMarks.length)];
+          heart.style.setProperty("--x", `${random(4, 96)}vw`);
+          heart.style.setProperty("--size", `${random(isEmoji ? 20 : 18, isEmoji ? 38 : 34)}px`);
+          heart.style.setProperty("--duration", `${random(4.2, 6.8)}s`);
+          heart.style.setProperty("--drift", `${random(-70, 70)}px`);
+          heart.style.setProperty("--rotate", `${random(-22, 22)}deg`);
+          heart.style.setProperty("--color", heartColors[Math.floor(Math.random() * heartColors.length)]);
+          heart.style.animationDelay = `${index * 45 + random(0, 220)}ms`;
+          heartLayer.appendChild(heart);
+          heart.addEventListener("animationend", () => heart.remove());
+        }
+      }
+
+      function createConfetti(count = 50) {
+        for (let index = 0; index < count; index += 1) {
+          const confetti = document.createElement("span");
+
+          confetti.className = "confetti";
+          confetti.style.setProperty("--x", `${random(3, 97)}vw`);
+          confetti.style.setProperty("--w", `${random(6, 11)}px`);
+          confetti.style.setProperty("--h", `${random(10, 18)}px`);
+          confetti.style.setProperty("--duration", `${random(2.8, 4.5)}s`);
+          confetti.style.setProperty("--drift", `${random(-90, 90)}px`);
+          confetti.style.setProperty("--rotate", `${random(0, 180)}deg`);
+          confetti.style.setProperty("--color", confettiColors[Math.floor(Math.random() * confettiColors.length)]);
+          confetti.style.animationDelay = `${random(0, 520)}ms`;
+          confettiLayer.appendChild(confetti);
+          confetti.addEventListener("animationend", () => confetti.remove());
+        }
+      }
+
+      function createSparkles(count = 24) {
+        for (let index = 0; index < count; index += 1) {
+          const sparkle = document.createElement("span");
+
+          sparkle.className = "sparkle";
+          sparkle.style.setProperty("--x", `${random(8, 92)}vw`);
+          sparkle.style.setProperty("--y", `${random(8, 84)}vh`);
+          sparkle.style.setProperty("--size", `${random(10, 22)}px`);
+          sparkle.style.setProperty("--duration", `${random(900, 1500)}ms`);
+          sparkle.style.animationDelay = `${random(0, 900)}ms`;
+          sparkleLayer.appendChild(sparkle);
+          sparkle.addEventListener("animationend", () => sparkle.remove());
+        }
+      }
+
+      function celebrate() {
+        createHearts(30);
+        createConfetti(54);
+        createSparkles(24);
+      }
+
+      document.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+
+        const action = button.dataset.action;
+
+        if (action === "wrong") {
+          render("wrong");
+        }
+
+        if (action === "intro") {
+          render("intro");
+        }
+
+        if (action === "success") {
+          render("success");
+          window.setTimeout(celebrate, 180);
+        }
+
+        if (action === "hearts") {
+          button.animate(
+            [
+              { transform: "scale(1)" },
+              { transform: "scale(0.94)" },
+              { transform: "scale(1)" }
+            ],
+            { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" }
+          );
+          createHearts(24);
+          createSparkles(14);
+        }
+      });
+
+      render("intro");
+    </script>
+  </body>
+</html>
